@@ -1,0 +1,6 @@
+ENVIRONMENT=development
+CDN_PUBLIC_BASE_URL=https://cdn.efflorescelabs.com
+
+# Populated when deploying to Cloudflare Zero Trust:
+CF_ACCESS_TEAM_DOMAIN=lucky-pond-a026.cloudflareaccess.com
+CF_ACCESS_AUD=
