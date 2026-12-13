@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import type { CatalogItem } from "../../shared/catalog";
 import { classifyItemCategory, suggestUnitForItem } from "../classifier";
@@ -144,5 +146,31 @@ describe("Catalog Validation & Hygiene Engine", () => {
     const mismatchGroup = report.groups.find((g) => g.code === "category_mismatch");
     expect(mismatchGroup).toBeDefined();
     expect(mismatchGroup?.issues[0]?.suggestedCategory).toBe("Frozen");
+  });
+
+  it("validates seed/grocery_catalog_us_ca.json passes with zero blocking errors", () => {
+    const seedPath = path.resolve(process.cwd(), "seed/grocery_catalog_us_ca.json");
+    const raw = JSON.parse(fs.readFileSync(seedPath, "utf8")) as Array<{
+      name: string;
+      category: string;
+      unit: string;
+      synonyms: string[];
+    }>;
+    expect(raw.length).toBeGreaterThan(1000);
+
+    const items: CatalogItem[] = raw.map((r, idx) =>
+      makeItem({
+        id: idx + 1,
+        locale: "us_ca",
+        name: r.name,
+        category: r.category,
+        unit: r.unit,
+        synonyms: r.synonyms,
+      })
+    );
+
+    const report = runCatalogAudit(items, "us_ca");
+    expect(report.blockingErrorCount).toBe(0);
+    expect(report.canPublish).toBe(true);
   });
 });

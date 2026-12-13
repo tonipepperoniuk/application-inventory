@@ -11,6 +11,7 @@ import type { AuditReport, ReleasesResponse } from "../../shared/catalog";
 import { publishRelease, rollbackRelease } from "../lib/api";
 
 interface ReleasesTabProps {
+  locale: string;
   releasesData: ReleasesResponse | null;
   audit: AuditReport | null;
   onJumpToAudit: () => void;
@@ -25,6 +26,7 @@ function formatBytes(bytes: number): string {
 }
 
 export function ReleasesTab({
+  locale,
   releasesData,
   audit,
   onJumpToAudit,
@@ -44,7 +46,7 @@ export function ReleasesTab({
   const handlePublish = async () => {
     setPublishing(true);
     try {
-      const res = await publishRelease(releaseNotes, "uk");
+      const res = await publishRelease(releaseNotes, locale);
       onNotify(
         `Published v${res.release.version} (${res.release.itemCount.toLocaleString("en-US")} items) live to CDN!`,
         "success"
@@ -64,7 +66,7 @@ export function ReleasesTab({
   const handleRollback = async (version: number) => {
     setRollingBackVersion(version);
     try {
-      await rollbackRelease(version, "uk");
+      await rollbackRelease(version, locale);
       onNotify(`Rolled back live CDN manifest to v${version}`, "success");
       onPublishedOrRolledBack();
     } catch (err) {
@@ -97,7 +99,7 @@ export function ReleasesTab({
               Compiles active D1 items sorted by{" "}
               <span className="font-mono-num">(category, name)</span>, gzips to{" "}
               <span className="font-mono-num">
-                listi/v1/uk/catalog-vN.json.gz
+                listi/v1/{locale}/catalog-vN.json.gz
               </span>
               , computes SHA-256, and atomically updates{" "}
               <span className="font-mono-num">manifest.json</span>.

@@ -4,6 +4,7 @@ import type { MatchStage, MatchTestResponse } from "../../shared/catalog";
 import { runMatchTest } from "../lib/api";
 
 interface PlaygroundTabProps {
+  locale: string;
   onNotify: (message: string, tone?: "success" | "error") => void;
 }
 
@@ -40,7 +41,7 @@ const STAGE_STYLES: Record<MatchStage, string> = {
   unmatched: "border-rose-500/35 bg-rose-500/12 text-rose-400",
 };
 
-export function PlaygroundTab({ onNotify }: PlaygroundTabProps) {
+export function PlaygroundTab({ locale, onNotify }: PlaygroundTabProps) {
   const [text, setText] = useState(SAMPLE_WEEKLY_SHOP);
   const [result, setResult] = useState<MatchTestResponse | null>(null);
   const [running, setRunning] = useState(false);
@@ -57,7 +58,7 @@ export function PlaygroundTab({ onNotify }: PlaygroundTabProps) {
 
     setRunning(true);
     try {
-      const res = await runMatchTest(lines, "uk");
+      const res = await runMatchTest(lines, locale);
       setResult(res);
     } catch (err) {
       onNotify(

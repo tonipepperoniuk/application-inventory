@@ -6,7 +6,7 @@ import type {
   ReleasesResponse,
 } from "../shared/catalog";
 import { AuditTab } from "./components/AuditTab";
-import { HeaderBar, type ActiveTab } from "./components/HeaderBar";
+import { HeaderBar, type ActiveTab, type CatalogLocale } from "./components/HeaderBar";
 import { InventoryTab } from "./components/InventoryTab";
 import { PlaygroundTab } from "./components/PlaygroundTab";
 import { ReleasesTab } from "./components/ReleasesTab";
@@ -20,6 +20,7 @@ interface ToastMessage {
 
 export function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>("inventory");
+  const [locale, setLocale] = useState<CatalogLocale>("uk");
   const [theme, setTheme] = useState<"dark" | "light">(() => {
     if (typeof window === "undefined") return "dark";
     const stored = window.localStorage.getItem("effloresce-catalog-theme");
@@ -57,9 +58,9 @@ export function App() {
     setAuditLoading(true);
     try {
       const [h, a, r] = await Promise.all([
-        fetchHealth("uk"),
-        fetchAudit("uk"),
-        fetchReleases("uk"),
+        fetchHealth(locale),
+        fetchAudit(locale),
+        fetchReleases(locale),
       ]);
       setHealth(h);
       setAudit(a);
@@ -72,7 +73,7 @@ export function App() {
     } finally {
       setAuditLoading(false);
     }
-  }, [notify]);
+  }, [locale, notify]);
 
   useEffect(() => {
     void refreshGlobalState();
@@ -83,6 +84,8 @@ export function App() {
       <HeaderBar
         activeTab={activeTab}
         onSelectTab={setActiveTab}
+        locale={locale}
+        onSelectLocale={setLocale}
         health={health}
         audit={audit}
         theme={theme}
@@ -93,6 +96,7 @@ export function App() {
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
         {activeTab === "inventory" && (
           <InventoryTab
+            locale={locale}
             onDataMutated={() => void refreshGlobalState()}
             onNotify={notify}
           />
@@ -106,9 +110,12 @@ export function App() {
             onNotify={notify}
           />
         )}
-        {activeTab === "playground" && <PlaygroundTab onNotify={notify} />}
+        {activeTab === "playground" && (
+          <PlaygroundTab locale={locale} onNotify={notify} />
+        )}
         {activeTab === "releases" && (
           <ReleasesTab
+            locale={locale}
             releasesData={releases}
             audit={audit}
             onJumpToAudit={() => setActiveTab("audit")}
