@@ -42,6 +42,7 @@ export function AuditTab({
     cross_category_synonym: true,
     blocklisted_synonym: true,
     suspicious_unit: true,
+    category_mismatch: true,
   });
   const [busyIssueId, setBusyIssueId] = useState<string | null>(null);
   const [groupPageLimit, setGroupPageLimit] = useState<Record<string, number>>({});
@@ -117,30 +118,60 @@ export function AuditTab({
           </>
         )}
 
-        {/* Invalid category quick fix */}
-        {issue.code === "invalid_category" && (
-          <select
-            disabled={isBusy}
-            value=""
-            onChange={(e) => {
-              if (!e.target.value) return;
-              void runFix(
-                issue,
-                async () => {
-                  await updateItem(issue.itemId, { category: e.target.value });
-                },
-                `Set ${issue.itemName} category → ${e.target.value}`
-              );
-            }}
-            className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-card-elevated)] px-2 py-1 text-[11px] text-[var(--text-primary)]"
-          >
-            <option value="">Choose category…</option>
-            {CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
+        {/* Invalid category or classifier disagreement quick fix */}
+        {(issue.code === "invalid_category" ||
+          issue.code === "category_mismatch") && (
+          <>
+            {issue.suggestedCategory && (
+              <button
+                type="button"
+                disabled={isBusy}
+                onClick={() =>
+                  void runFix(
+                    issue,
+                    async () => {
+                      await updateItem(issue.itemId, {
+                        category: issue.suggestedCategory!,
+                      });
+                    },
+                    `Moved ${issue.itemName} → ${issue.suggestedCategory}`
+                  )
+                }
+                className="inline-flex items-center gap-1 rounded-lg bg-[#0284C7] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#0369A1] disabled:opacity-50 cursor-pointer"
+              >
+                <Sparkles className="h-3 w-3" />
+                Move to "{issue.suggestedCategory}"
+              </button>
+            )}
+            <select
+              disabled={isBusy}
+              value={
+                CATEGORIES.includes(
+                  issue.category as (typeof CATEGORIES)[number]
+                )
+                  ? issue.category
+                  : ""
+              }
+              onChange={(e) => {
+                if (!e.target.value || e.target.value === issue.category) return;
+                void runFix(
+                  issue,
+                  async () => {
+                    await updateItem(issue.itemId, { category: e.target.value });
+                  },
+                  `Moved ${issue.itemName} → ${e.target.value}`
+                );
+              }}
+              className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-card-elevated)] px-2 py-1 text-[11px] text-[var(--text-primary)]"
+            >
+              <option value="">Choose category…</option>
+              {CATEGORIES.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </>
         )}
 
         {/* Offending synonym removal */}

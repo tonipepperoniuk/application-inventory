@@ -7,8 +7,8 @@ import {
   type AuditReport,
   type AuditRuleCode,
   type CatalogItem,
-  type CatalogUnit,
 } from "../shared/catalog";
+import { classifyItemCategory, suggestUnitForItem } from "./classifier";
 
 // --- Recipe-noise heuristics ported from seed/catalog_lib_reference.py -------
 const NOISE_START_RE =
@@ -36,35 +36,14 @@ const CULINARY_REDUPLICATIONS = new Set([
 
 const NON_ASCII_RE = /[^\x20-\x7E]/;
 
-// Suspicious category/unit combinations + default recommended replacement unit
-const SUSPICIOUS_UNITS_BY_CATEGORY: Record<
-  string,
-  { units: Set<string>; fallbackUnit: CatalogUnit }
-> = {
-  Produce: {
-    units: new Set(["bottle", "spray", "tube", "roll", "tin", "can", "jar"]),
-    fallbackUnit: "pcs",
-  },
-  Drinks: {
-    units: new Set(["loaf", "bunch", "wedge", "pair", "roll"]),
-    fallbackUnit: "bottle",
-  },
-  Bakery: {
-    units: new Set(["bottle", "spray", "tube"]),
-    fallbackUnit: "pack",
-  },
-  Meat: {
-    units: new Set(["bottle", "spray", "loaf", "bunch", "roll"]),
-    fallbackUnit: "pack",
-  },
-  Frozen: {
-    units: new Set(["bottle", "spray", "bunch"]),
-    fallbackUnit: "pack",
-  },
-  Household: {
-    units: new Set(["loaf", "bunch", "wedge", "punnet"]),
-    fallbackUnit: "pack",
-  },
+// Suspicious category/unit combinations
+const SUSPICIOUS_UNITS_BY_CATEGORY: Record<string, Set<string>> = {
+  Produce: new Set(["bottle", "spray", "tube", "roll", "tin", "can", "jar"]),
+  Drinks: new Set(["loaf", "bunch", "wedge", "pair", "roll"]),
+  Bakery: new Set(["bottle", "spray", "tube"]),
+  Meat: new Set(["bottle", "spray", "loaf", "bunch", "roll"]),
+  Frozen: new Set(["bottle", "spray", "bunch"]),
+  Household: new Set(["loaf", "bunch", "wedge", "punnet"]),
 };
 
 const GROUP_META: Record<
@@ -109,6 +88,12 @@ const GROUP_META: Record<
     title: "Suspicious Category / Unit Pairing",
     description:
       "Unit looks unusual for the item's category (e.g. Produce with bottle/tin).",
+  },
+  category_mismatch: {
+    severity: "warning",
+    title: "Category Classifier Disagreement",
+    description:
+      "Keyword policy classifier suggests a different aisle — review or move with one click.",
   },
   same_category_synonym: {
     severity: "warning",
@@ -356,8 +341,9 @@ export function runCatalogAudit(
     // --- Advisory Warnings ---
 
     // 5. Suspicious Category/Unit Pairing
-    const suspiciousRule = SUSPICIOUS_UNITS_BY_CATEGORY[item.category];
-    if (suspiciousRule && suspiciousRule.units.has(item.unit)) {
+    const suspiciousUnits = SUSPICIOUS_UNITS_BY_CATEGORY[item.category];
+    if (suspiciousUnits && suspiciousUnits.has(item.unit)) {
+      const suggestedUnit = suggestUnitForItem(item.name, item.category);
       issues.push({
         id: `suspicious_unit:${item.id}`,
         severity: "warning",
@@ -367,9 +353,28 @@ export function runCatalogAudit(
         category: item.category,
         unit: item.unit,
         synonyms: item.synonyms,
-        suggestedUnit: suspiciousRule.fallbackUnit,
-        message: `Unit '${item.unit}' is unusual for ${item.category}.`,
+        suggestedUnit,
+        message: `Unit '${item.unit}' is unusual for ${item.category} (suggested: '${suggestedUnit}').`,
       });
+    }
+
+    // 5b. Category Classifier Disagreement (ported from catalog_lib_reference.py)
+    if (CATEGORY_SET.has(item.category)) {
+      const predictedCategory = classifyItemCategory(item.name);
+      if (predictedCategory && predictedCategory !== item.category) {
+        issues.push({
+          id: `category_mismatch:${item.id}`,
+          severity: "warning",
+          code: "category_mismatch",
+          itemId: item.id,
+          itemName: item.name,
+          category: item.category,
+          unit: item.unit,
+          synonyms: item.synonyms,
+          suggestedCategory: predictedCategory,
+          message: `Keyword classifier suggests '${predictedCategory}' instead of '${item.category}'.`,
+        });
+      }
     }
 
     // 6. Recipe-Noise Name
@@ -494,6 +499,7 @@ export function runCatalogAudit(
     "cross_category_synonym",
     "blocklisted_synonym",
     "suspicious_unit",
+    "category_mismatch",
     "same_category_synonym",
     "recipe_noise_name",
     "missing_synonyms",
