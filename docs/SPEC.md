@@ -152,7 +152,7 @@ Exact Listi schema—sorted deterministically by `(category, name)` for clean di
 Port the rules from [`seed/CATALOG_GUIDELINES.md`](../seed/CATALOG_GUIDELINES.md) and [`seed/catalog_lib_reference.py`](../seed/catalog_lib_reference.py) into `worker/validator.ts` (shared with frontend types):
 
 ### Blocking Errors (Prevent Publish)
-1. **Invalid Category:** Must be one of the 12 allowed categories.
+1. **Invalid Category:** Must be one of the 13 allowed categories (including `Beer, Wine & Spirits`).
 2. **Invalid Unit:** Must be one of the 27 allowed units.
 3. **Duplicate Name:** Case-insensitive duplicate active item name within the same locale.
 4. **Cross-Category Synonym Collision:** Same synonym string owned by two active items in different categories.

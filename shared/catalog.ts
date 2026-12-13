@@ -7,6 +7,7 @@ export const CATEGORIES = [
   "Breakfast",
   "Snacks",
   "Drinks",
+  "Beer, Wine & Spirits",
   "Frozen",
   "Household",
   "Personal Care",
@@ -164,6 +165,7 @@ export type AuditRuleCode =
   | "blocklisted_synonym"
   | "invalid_name_length"
   | "suspicious_unit"
+  | "category_mismatch"
   | "same_category_synonym"
   | "recipe_noise_name"
   | "missing_synonyms"
@@ -180,6 +182,7 @@ export interface AuditIssue {
   synonyms: string[];
   message: string;
   offendingSynonym?: string;
+  suggestedCategory?: CatalogCategory;
   suggestedUnit?: CatalogUnit;
   suggestedSynonyms?: string[];
   conflictingItemIds?: number[];

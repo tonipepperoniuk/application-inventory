@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CatalogItem } from "../../shared/catalog";
+import { classifyItemCategory, suggestUnitForItem } from "../classifier";
 import {
   isNoiseName,
   runCatalogAudit,
@@ -107,5 +108,41 @@ describe("Catalog Validation & Hygiene Engine", () => {
     });
     expect(bad.valid).toBe(false);
     expect(bad.errors[0]).toContain("blocklisted");
+  });
+
+  it("classifies UK catalog items according to policy precedence and flags category_mismatch advisories", () => {
+    expect(classifyItemCategory("Acorn Squash")).toBe("Produce");
+    expect(classifyItemCategory("Frozen Peas")).toBe("Frozen");
+    expect(classifyItemCategory("Canned Chopped Tomatoes")).toBe("Pantry");
+    expect(classifyItemCategory("Camomile Tea")).toBe("Breakfast");
+    expect(classifyItemCategory("Baby Laundry Detergent")).toBe("Household");
+    expect(classifyItemCategory("Tuna Steak")).toBe("Meat");
+    expect(classifyItemCategory("Tuna")).toBe("Pantry");
+    expect(classifyItemCategory("Prosecco")).toBe("Beer, Wine & Spirits");
+    expect(classifyItemCategory("London Dry Gin")).toBe("Beer, Wine & Spirits");
+    expect(classifyItemCategory("Craft IPA")).toBe("Beer, Wine & Spirits");
+    expect(classifyItemCategory("Ginger Beer")).toBe("Drinks");
+    expect(classifyItemCategory("Red Wine Vinegar")).toBe("Pantry");
+
+    expect(suggestUnitForItem("Prosecco", "Beer, Wine & Spirits")).toBe("bottle");
+    expect(suggestUnitForItem("Craft IPA", "Beer, Wine & Spirits")).toBe("can");
+    expect(suggestUnitForItem("Fresh Strawberries", "Produce")).toBe("punnet");
+    expect(suggestUnitForItem("Fresh Basil", "Produce")).toBe("bunch");
+    expect(suggestUnitForItem("Acorn Squash", "Produce")).toBe("pcs");
+
+    const report = runCatalogAudit([
+      makeItem({
+        id: 10,
+        name: "Frozen Peas",
+        category: "Produce",
+        unit: "bag",
+        synonyms: ["frozen garden peas"],
+      }),
+    ]);
+
+    expect(report.canPublish).toBe(true);
+    const mismatchGroup = report.groups.find((g) => g.code === "category_mismatch");
+    expect(mismatchGroup).toBeDefined();
+    expect(mismatchGroup?.issues[0]?.suggestedCategory).toBe("Frozen");
   });
 });

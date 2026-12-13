@@ -132,6 +132,20 @@ export function bulkUpdateItems(payload: {
   });
 }
 
+export function bulkPatchItems(
+  patches: Array<{
+    id: number;
+    category?: string;
+    unit?: string;
+    synonyms?: string[];
+  }>
+): Promise<{ ok: boolean; updatedCount: number }> {
+  return requestJson<{ ok: boolean; updatedCount: number }>("/api/items/bulk", {
+    method: "POST",
+    body: JSON.stringify({ action: "patch", patches }),
+  });
+}
+
 export function fetchAudit(locale = "uk"): Promise<AuditReport> {
   return requestJson<AuditReport>(`/api/audit?locale=${encodeURIComponent(locale)}`);
 }
