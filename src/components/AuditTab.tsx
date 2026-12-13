@@ -17,7 +17,7 @@ import {
   type AuditIssue,
   type AuditReport,
 } from "../../shared/catalog";
-import { archiveItem, updateItem } from "../lib/api";
+import { archiveItem, bulkPatchItems, updateItem } from "../lib/api";
 
 interface AuditTabProps {
   audit: AuditReport | null;
@@ -45,7 +45,57 @@ export function AuditTab({
     category_mismatch: true,
   });
   const [busyIssueId, setBusyIssueId] = useState<string | null>(null);
+  const [busyGroupCode, setBusyGroupCode] = useState<string | null>(null);
   const [groupPageLimit, setGroupPageLimit] = useState<Record<string, number>>({});
+
+  const buildBulkPatchesForGroup = (group: AuditGroup) => {
+    const patches: Array<{
+      id: number;
+      category?: string;
+      unit?: string;
+      synonyms?: string[];
+    }> = [];
+    for (const issue of group.issues) {
+      if (group.code === "category_mismatch" && issue.suggestedCategory) {
+        patches.push({ id: issue.itemId, category: issue.suggestedCategory });
+      } else if (group.code === "suspicious_unit" && issue.suggestedUnit) {
+        patches.push({ id: issue.itemId, unit: issue.suggestedUnit });
+      } else if (
+        group.code === "missing_synonyms" &&
+        issue.suggestedSynonyms &&
+        issue.suggestedSynonyms.length > 0
+      ) {
+        patches.push({ id: issue.itemId, synonyms: issue.suggestedSynonyms });
+      }
+    }
+    return patches;
+  };
+
+  const handleApplyAllInGroup = async (group: AuditGroup) => {
+    const patches = buildBulkPatchesForGroup(group);
+    if (patches.length === 0) return;
+    setBusyGroupCode(group.code);
+    try {
+      let totalUpdated = 0;
+      const CHUNK = 200;
+      for (let i = 0; i < patches.length; i += CHUNK) {
+        const res = await bulkPatchItems(patches.slice(i, i + CHUNK));
+        totalUpdated += res.updatedCount;
+      }
+      onNotify(
+        `Applied ${totalUpdated.toLocaleString("en-US")} suggested fixes in ${group.title}`,
+        "success"
+      );
+      onDataMutated();
+    } catch (err) {
+      onNotify(
+        err instanceof Error ? err.message : "Bulk fix failed",
+        "error"
+      );
+    } finally {
+      setBusyGroupCode(null);
+    }
+  };
 
   const toggleGroup = (code: string) => {
     setExpandedGroups((prev) => ({ ...prev, [code]: !prev[code] }));
@@ -250,6 +300,8 @@ export function AuditTab({
     const isExpanded = Boolean(expandedGroups[group.code]);
     const limit = groupPageLimit[group.code] ?? 40;
     const visibleIssues = group.issues.slice(0, limit);
+    const bulkPatches = buildBulkPatchesForGroup(group);
+    const isGroupBusy = busyGroupCode === group.code;
 
     return (
       <div
@@ -258,12 +310,12 @@ export function AuditTab({
           isError ? "border-rose-500/35" : "border-[#D97706]/35"
         }`}
       >
-        <button
-          type="button"
-          onClick={() => toggleGroup(group.code)}
-          className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left hover:bg-[var(--bg-subtle)]/50 transition-colors cursor-pointer"
-        >
-          <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 hover:bg-[var(--bg-subtle)]/50 transition-colors">
+          <button
+            type="button"
+            onClick={() => toggleGroup(group.code)}
+            className="flex flex-1 items-center gap-3 text-left cursor-pointer"
+          >
             {isExpanded ? (
               <ChevronDown className="h-4 w-4 text-[var(--text-muted)]" />
             ) : (
@@ -296,8 +348,22 @@ export function AuditTab({
                 {group.description}
               </p>
             </div>
-          </div>
-        </button>
+          </button>
+
+          {bulkPatches.length > 0 && (
+            <button
+              type="button"
+              disabled={isGroupBusy}
+              onClick={() => void handleApplyAllInGroup(group)}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#0284C7] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#0369A1] disabled:opacity-50 cursor-pointer"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              {isGroupBusy
+                ? "Applying…"
+                : `Apply all ${bulkPatches.length.toLocaleString("en-US")} suggestions`}
+            </button>
+          )}
+        </div>
 
         {isExpanded && (
           <div className="divide-y divide-[var(--border-card)] border-t border-[var(--border-card)]">

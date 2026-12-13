@@ -422,8 +422,9 @@ const CLASSIFIER_RULES: Array<[CatalogCategory, RegExp]> = [
       "(?:camomile|chamomile|peppermint|green|black|herbal|earl grey|oolong|chai|rooibos) teas?"
     ),
   ],
-  // Beer, Wine & Spirits (before Drinks so wine/beer/spirits separate from soft drinks;
-  // excludes ginger beer, root beer, and ginger ale which stay in Drinks)
+  // Explicit non-alcoholic / soft-drink exceptions before Beer, Wine & Spirits
+  ["Drinks", w("non[- ]alcoholic", "ginger (?:beer|ale)", "root beer")],
+  // Beer, Wine & Spirits (before Drinks so wine/beer/spirits separate from soft drinks)
   [
     "Beer, Wine & Spirits",
     w(

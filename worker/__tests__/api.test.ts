@@ -44,6 +44,21 @@ describe("Worker API & R2 Publish Pipeline", () => {
     const patched = (await patchRes.json()) as { item: { unit: string } };
     expect(patched.item.unit).toBe("pcs");
 
+    // Bulk per-item patch (used by Audit Queue "Apply all suggestions")
+    const bulkPatchRes = await workerEntry.fetch(
+      new Request("https://catalog.efflorescelabs.com/api/items/bulk", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "patch",
+          patches: [{ id: created.item.id, category: "Produce", unit: "pcs" }],
+        }),
+      }),
+      env,
+      dummyCtx
+    );
+    expect(bulkPatchRes.status).toBe(200);
+
     // Bulk archive
     const bulkRes = await workerEntry.fetch(
       new Request("https://catalog.efflorescelabs.com/api/items/bulk", {
@@ -56,7 +71,7 @@ describe("Worker API & R2 Publish Pipeline", () => {
     );
     expect(bulkRes.status).toBe(200);
     expect(db.items[0].status).toBe("archived");
-    expect(db.auditLogs.length).toBe(3); // create, update, archive
+    expect(db.auditLogs.length).toBe(4); // create, update, bulk-patch, archive
   });
 
   it("blocks publish with 422 when cross-category synonym collision exists", async () => {

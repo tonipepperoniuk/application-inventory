@@ -363,10 +363,75 @@ export async function handleBulkItems(c: AppContext): Promise<Response> {
   const principal = c.get("principal");
   const body = await c.req.json<{
     ids?: number[];
-    action?: "update" | "archive" | "restore";
+    action?: "update" | "archive" | "restore" | "patch";
     category?: string;
     unit?: string;
+    patches?: Array<{
+      id: number;
+      category?: string;
+      unit?: string;
+      synonyms?: string[];
+    }>;
   }>();
+
+  // Per-item bulk patch mode (used by Audit Queue "Apply all suggestions")
+  if (Array.isArray(body.patches) && body.patches.length > 0) {
+    if (body.patches.length > 500) {
+      return c.json({ error: "Maximum 500 items per bulk operation" }, 400);
+    }
+
+    let updatedCount = 0;
+    for (const patch of body.patches) {
+      if (!Number.isInteger(patch.id) || patch.id <= 0) continue;
+      if (patch.category && !CATEGORY_SET.has(patch.category)) {
+        return c.json({ error: `Invalid category '${patch.category}'` }, 400);
+      }
+      if (patch.unit && !UNIT_SET.has(patch.unit)) {
+        return c.json({ error: `Invalid unit '${patch.unit}'` }, 400);
+      }
+
+      const existing = await getItemById(c.env.CATALOG_DB, patch.id);
+      if (!existing) continue;
+
+      const nextCategory = patch.category || existing.category;
+      const nextUnit = patch.unit || existing.unit;
+      const nextSynonyms =
+        patch.synonyms !== undefined
+          ? normalizeSynonyms(patch.synonyms)
+          : existing.synonyms;
+
+      await c.env.CATALOG_DB.prepare(
+        `UPDATE catalog_items
+         SET name = ?, name_lower = ?, category = ?, unit = ?, synonyms_json = ?, notes = ?,
+             updated_at = datetime('now'), updated_by = ?
+         WHERE id = ?`
+      )
+        .bind(
+          existing.name,
+          existing.name.toLowerCase(),
+          nextCategory,
+          nextUnit,
+          JSON.stringify(nextSynonyms),
+          existing.notes,
+          principal.email,
+          patch.id
+        )
+        .run();
+
+      const after = await getItemById(c.env.CATALOG_DB, patch.id);
+      await logAuditEvent(c.env.CATALOG_DB, {
+        locale: existing.locale,
+        itemId: patch.id,
+        action: "update",
+        before: existing,
+        after,
+        actorEmail: principal.email,
+      });
+      updatedCount++;
+    }
+
+    return c.json({ ok: true, updatedCount });
+  }
 
   const ids = Array.isArray(body.ids)
     ? Array.from(
