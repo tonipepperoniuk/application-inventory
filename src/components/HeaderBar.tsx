@@ -14,10 +14,13 @@ import type { AuditReport, HealthResponse } from "../../shared/catalog";
 import { getBundledExportUrl } from "../lib/api";
 
 export type ActiveTab = "inventory" | "audit" | "playground" | "releases";
+export type CatalogLocale = "uk" | "us_ca";
 
 interface HeaderBarProps {
   activeTab: ActiveTab;
   onSelectTab: (tab: ActiveTab) => void;
+  locale: CatalogLocale;
+  onSelectLocale: (locale: CatalogLocale) => void;
   health: HealthResponse | null;
   audit: AuditReport | null;
   theme: "dark" | "light";
@@ -28,6 +31,8 @@ interface HeaderBarProps {
 export function HeaderBar({
   activeTab,
   onSelectTab,
+  locale,
+  onSelectLocale,
   health,
   audit,
   theme,
@@ -101,9 +106,31 @@ export function HeaderBar({
                 <h1 className="text-sm sm:text-base font-semibold tracking-tight text-[var(--text-primary)]">
                   Effloresce Catalog
                 </h1>
-                <span className="rounded-md border border-[#0284C7]/35 bg-[#0284C7]/12 px-1.5 py-0.5 font-mono-num text-[10px] font-semibold uppercase tracking-wider text-sky-400">
-                  Listi · UK
-                </span>
+                <div
+                  role="group"
+                  aria-label="Catalog locale"
+                  className="exec-subtle inline-flex items-center rounded-lg border border-[var(--border-card)] p-0.5"
+                >
+                  {(
+                    [
+                      { id: "uk", label: "UK" },
+                      { id: "us_ca", label: "US & CA" },
+                    ] as const
+                  ).map((loc) => (
+                    <button
+                      key={loc.id}
+                      type="button"
+                      onClick={() => onSelectLocale(loc.id)}
+                      className={`rounded-md px-2 py-0.5 font-mono-num text-[10px] font-semibold uppercase tracking-wider transition-colors cursor-pointer ${
+                        locale === loc.id
+                          ? "bg-[#0284C7] text-white"
+                          : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                      }`}
+                    >
+                      {loc.label}
+                    </button>
+                  ))}
+                </div>
                 {liveVersion ? (
                   <span className="inline-flex items-center gap-1.5 rounded-md border border-[#16A34A]/35 bg-[#16A34A]/12 px-2 py-0.5 font-mono-num text-[11px] font-medium text-emerald-400">
                     <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
@@ -133,9 +160,9 @@ export function HeaderBar({
           <div className="flex flex-wrap items-center gap-2">
             {/* Download Bundled JSON */}
             <a
-              href={getBundledExportUrl("uk", liveVersion ? "live" : "draft")}
-              download="grocery_catalog_uk.json"
-              title="Download uncompressed grocery_catalog_uk.json formatted for Listi's bundled asset"
+              href={getBundledExportUrl(locale, liveVersion ? "live" : "draft")}
+              download={`grocery_catalog_${locale}.json`}
+              title={`Download uncompressed grocery_catalog_${locale}.json formatted for Listi's bundled asset`}
               className="exec-card inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[#0284C7]/50 transition-colors"
             >
               <Download className="h-3.5 w-3.5 text-[#0284C7]" />

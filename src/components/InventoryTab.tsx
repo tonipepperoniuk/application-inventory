@@ -27,6 +27,7 @@ import {
 } from "../lib/api";
 
 interface InventoryTabProps {
+  locale: string;
   onDataMutated: () => void;
   onNotify: (message: string, tone?: "success" | "error") => void;
 }
@@ -42,7 +43,7 @@ function suggestPlural(name: string): string {
   return `${lower}s`;
 }
 
-export function InventoryTab({ onDataMutated, onNotify }: InventoryTabProps) {
+export function InventoryTab({ locale, onDataMutated, onNotify }: InventoryTabProps) {
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [category, setCategory] = useState("");
@@ -85,7 +86,7 @@ export function InventoryTab({ onDataMutated, onNotify }: InventoryTabProps) {
     setLoading(true);
     try {
       const res = await fetchItems({
-        locale: "uk",
+        locale,
         q: debouncedQuery,
         category,
         unit,
@@ -103,7 +104,7 @@ export function InventoryTab({ onDataMutated, onNotify }: InventoryTabProps) {
     } finally {
       setLoading(false);
     }
-  }, [debouncedQuery, category, unit, status, sort, page, onNotify]);
+  }, [locale, debouncedQuery, category, unit, status, sort, page, onNotify]);
 
   useEffect(() => {
     void load();
@@ -238,7 +239,7 @@ export function InventoryTab({ onDataMutated, onNotify }: InventoryTabProps) {
         .map((s) => s.trim().toLowerCase())
         .filter(Boolean);
       const res = await createItem({
-        locale: "uk",
+        locale,
         name: newName.trim(),
         category: newCategory,
         unit: newUnit,

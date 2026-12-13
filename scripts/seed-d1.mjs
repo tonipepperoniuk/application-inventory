@@ -15,14 +15,16 @@ import path from "node:path";
 import os from "node:os";
 import { execFileSync } from "node:child_process";
 
-const args = new Set(process.argv.slice(2));
+const rawArgs = process.argv.slice(2);
+const args = new Set(rawArgs);
 const isRemote = args.has("--remote");
 const isLocal = args.has("--local") || !isRemote;
 const sqlOnly = args.has("--sql-only");
+const localeArg = rawArgs.find((a) => a.startsWith("--locale="));
+const LOCALE = localeArg ? localeArg.slice("--locale=".length).trim().toLowerCase() : "uk";
 
 const DB_NAME = "effloresce-catalog-db";
-const LOCALE = "uk";
-const SEED_PATH = path.resolve(process.cwd(), "seed/grocery_catalog_uk.json");
+const SEED_PATH = path.resolve(process.cwd(), `seed/grocery_catalog_${LOCALE}.json`);
 const BATCH_SIZE = 200;
 
 function escapeSql(value) {
