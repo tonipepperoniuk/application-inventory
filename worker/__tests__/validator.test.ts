@@ -173,4 +173,30 @@ describe("Catalog Validation & Hygiene Engine", () => {
     expect(report.blockingErrorCount).toBe(0);
     expect(report.canPublish).toBe(true);
   });
+
+  it("validates seed/grocery_catalog_au_nz.json passes with zero blocking errors", () => {
+    const seedPath = path.resolve(process.cwd(), "seed/grocery_catalog_au_nz.json");
+    const raw = JSON.parse(fs.readFileSync(seedPath, "utf8")) as Array<{
+      name: string;
+      category: string;
+      unit: string;
+      synonyms: string[];
+    }>;
+    expect(raw.length).toBeGreaterThan(7000);
+
+    const items: CatalogItem[] = raw.map((r, idx) =>
+      makeItem({
+        id: idx + 1,
+        locale: "au_nz",
+        name: r.name,
+        category: r.category,
+        unit: r.unit,
+        synonyms: r.synonyms,
+      })
+    );
+
+    const report = runCatalogAudit(items, "au_nz");
+    expect(report.blockingErrorCount).toBe(0);
+    expect(report.canPublish).toBe(true);
+  });
 });
