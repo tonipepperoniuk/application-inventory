@@ -14,7 +14,7 @@ import type { AuditReport, HealthResponse } from "../../shared/catalog";
 import { getBundledExportUrl } from "../lib/api";
 
 export type ActiveTab = "inventory" | "audit" | "playground" | "releases";
-export type CatalogLocale = "uk" | "us_ca";
+export type CatalogLocale = "uk" | "us_ca" | "au_nz";
 
 interface HeaderBarProps {
   activeTab: ActiveTab;
@@ -115,6 +115,7 @@ export function HeaderBar({
                     [
                       { id: "uk", label: "UK" },
                       { id: "us_ca", label: "US & CA" },
+                      { id: "au_nz", label: "AU & NZ" },
                     ] as const
                   ).map((loc) => (
                     <button

@@ -17,7 +17,10 @@
     "db:seed:remote": "node scripts/seed-d1.mjs --remote",
     "db:seed:us_ca:local": "node scripts/seed-d1.mjs --locale=us_ca --local",
     "db:seed:us_ca:remote": "node scripts/seed-d1.mjs --locale=us_ca --remote",
+    "db:seed:au_nz:local": "node scripts/seed-d1.mjs --locale=au_nz --local",
+    "db:seed:au_nz:remote": "node scripts/seed-d1.mjs --locale=au_nz --remote",
     "catalog:build:us_ca": "node scripts/build-us-ca-catalog.mjs",
+    "catalog:build:au_nz": "node scripts/build-au-nz-catalog.mjs",
     "enrich:diff": "node scripts/enrich-from-open-data.mjs --source=local",
     "enrich:diff:remote": "node scripts/enrich-from-open-data.mjs --source=remote"
   },
