@@ -14,7 +14,9 @@
     "db:migrate:local": "wrangler d1 migrations apply effloresce-catalog-db --local",
     "db:migrate:remote": "wrangler d1 migrations apply effloresce-catalog-db --remote",
     "db:seed:local": "node scripts/seed-d1.mjs --local",
-    "db:seed:remote": "node scripts/seed-d1.mjs --remote"
+    "db:seed:remote": "node scripts/seed-d1.mjs --remote",
+    "enrich:diff": "node scripts/enrich-from-open-data.mjs --source=local",
+    "enrich:diff:remote": "node scripts/enrich-from-open-data.mjs --source=remote"
   },
   "dependencies": {
     "hono": "^4.7.5",
