@@ -31,7 +31,7 @@
     {
       "binding": "CATALOG_DB",
       "database_name": "effloresce-catalog-db",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "a1a8f35e-e318-491c-beea-d525350b4479",
       "migrations_dir": "migrations"
     }
   ],
