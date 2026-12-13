@@ -17,6 +17,7 @@ import path from "node:path";
 import zlib from "node:zlib";
 
 const CACHE_DIR = path.resolve(process.cwd(), ".wrangler/tmp/open-data-cache");
+const UK_SEED_PATH = path.resolve(process.cwd(), "seed/grocery_catalog_uk.json");
 const OUT_PATH = path.resolve(process.cwd(), "seed/grocery_catalog_us_ca.json");
 const USER_AGENT = "EffloresceCatalogCMS/1.0 (https://efflorescelabs.com)";
 
@@ -823,6 +824,112 @@ function singularPluralFallback(name) {
   return `${lower}s`;
 }
 
+// UK-only brands / retailers excluded when localizing shared staples to US & Canada
+const UK_ONLY_BRAND_RE =
+  /\b(tesco|sainsbury|asda|morrison|waitrose|marks\s*&\s*spencer|m&s|ocado|co-op|iceland|warburtons|hovis|kingsmill|mr kipling|bird'?s eye|mcvitie|walkers|branston|marmite|bovril|colman'?s|robinsons|ribena|irn[- ]?bru|lucozade|yorkshire tea|pg tips|fairy|persil|domestos|dettol|vanish|bisto|oxo|sharwood|patak|ambrosia|muller|yeo valley|cathedral city|dairylea|lurpak|hobnobs|jaffa cakes|twiglets|wotsits|quavers|hula hoops|mini cheddars|skips|monster munch|frazzles|space raiders|mccoy'?s|tyrrells|kettle chips uk|cadbury|galaxy|aero|maltesers|smarties|curly wurly|crunchie|flake|twirl|wispa|double decker|boost|yorkie|lion bar|toffee crisp|walnut whip|terry'?s|thorntons|fox'?s|tunnock|bourbon creams|custard creams|garibaldi|rich tea|malted milk|digestive|nice biscuits|ginger nuts|jaffa|vimto|tizer|dandelion and burdock|shloer|j2o|pimm'?s|carling|fosters|strongbow|thatchers|kopparberg|magners|gordon'?s|pimms|gaviscon|nurofen|calpol|lemsip|strepsils|sudocrem|savlon|germolene|andrex|cushelle|plenty|comfort|lenor|bold|ariel|daz|surf|cillit bang|harpic|mr muscle|pledge|zoflora|marigold|felix|whiskas|bakers|wainwrights|lily'?s kitchen|cow\s*&\s*gate|aptamil|ell[ae]'?s kitchen|hipp organic|organix)\b/i;
+
+// Ordered UK -> US/Canada spelling & terminology localization rules
+const UK_TO_US_REPLACEMENTS = [
+  [/\bcourgettes\b/gi, "Zucchini"],
+  [/\bcourgette\b/gi, "Zucchini"],
+  [/\baubergines\b/gi, "Eggplant"],
+  [/\baubergine\b/gi, "Eggplant"],
+  [/\bspring onions\b/gi, "Green Onions"],
+  [/\bspring onion\b/gi, "Green Onion"],
+  [/\bmange ?tout\b/gi, "Snow Peas"],
+  [/\bswedes?\b/gi, "Rutabaga"],
+  [/\bbeetroots?\b/gi, "Beets"],
+  [/\bbroad beans\b/gi, "Fava Beans"],
+  [/\brunner beans\b/gi, "Green Beans"],
+  [/\bsweetcorn\b/gi, "Sweet Corn"],
+  [/\brocket\b/gi, "Arugula"],
+  [/\byoghurts\b/gi, "Yogurts"],
+  [/\byoghurt\b/gi, "Yogurt"],
+  [/\bhoumous\b/gi, "Hummus"],
+  [/\bchillies\b/gi, "Chilies"],
+  [/\bchilli\b/gi, "Chili"],
+  [/\bflavour(ed|s|ing)?\b/gi, "Flavor$1"],
+  [/\bcolour(ed|s|ing)?\b/gi, "Color$1"],
+  [/\bfibre\b/gi, "Fiber"],
+  [/\baluminium\b/gi, "Aluminum"],
+  [/\bsavoury\b/gi, "Savory"],
+  [/\bdoughnuts?\b/gi, "Donuts"],
+  [/\bliquorice\b/gi, "Licorice"],
+  [/\bcamomile\b/gi, "Chamomile"],
+  [/\bsoya\b/gi, "Soy"],
+  [/\btinned\b/gi, "Canned"],
+  [/\bminced beef\b/gi, "Ground Beef"],
+  [/\bbeef mince\b/gi, "Ground Beef"],
+  [/\bminced pork\b/gi, "Ground Pork"],
+  [/\bpork mince\b/gi, "Ground Pork"],
+  [/\bminced turkey\b/gi, "Ground Turkey"],
+  [/\bturkey mince\b/gi, "Ground Turkey"],
+  [/\bminced chicken\b/gi, "Ground Chicken"],
+  [/\bchicken mince\b/gi, "Ground Chicken"],
+  [/\bminced lamb\b/gi, "Ground Lamb"],
+  [/\blamb mince\b/gi, "Ground Lamb"],
+  [/\bprawns?\b/gi, "Shrimp"],
+  [/\bdouble cream\b/gi, "Heavy Cream"],
+  [/\bsingle cream\b/gi, "Light Cream"],
+  [/\bicing sugar\b/gi, "Powdered Sugar"],
+  [/\bcaster sugar\b/gi, "Superfine Sugar"],
+  [/\bcornflour\b/gi, "Cornstarch"],
+  [/\bplain flour\b/gi, "All-Purpose Flour"],
+  [/\bself[- ]raising flour\b/gi, "Self-Rising Flour"],
+  [/\bwholemeal\b/gi, "Whole Wheat"],
+  [/\bbicarbonate of soda\b/gi, "Baking Soda"],
+  [/\btomato puree\b/gi, "Tomato Paste"],
+  [/\bdesiccated coconut\b/gi, "Shredded Coconut"],
+  [/\bsultanas\b/gi, "Golden Raisins"],
+  [/\bcrisps\b/gi, "Potato Chips"],
+  [/\bnappies\b/gi, "Diapers"],
+  [/\bnappy\b/gi, "Diaper"],
+  [/\bwashing[- ]up liquid\b/gi, "Dish Soap"],
+  [/\bwashing powder\b/gi, "Laundry Detergent"],
+  [/\btoilet rolls?\b/gi, "Toilet Paper"],
+  [/\bkitchen rolls?\b/gi, "Paper Towels"],
+  [/\bbin bags?\b/gi, "Trash Bags"],
+  [/\brefuse sacks?\b/gi, "Trash Bags"],
+  [/\bcling ?film\b/gi, "Plastic Wrap"],
+  [/\bbaking paper\b/gi, "Parchment Paper"],
+  [/\bgreaseproof paper\b/gi, "Parchment Paper"],
+  [/\bparacetamol\b/gi, "Acetaminophen"],
+  [/\bplasters\b/gi, "Band-Aids"],
+  [/\bcotton buds\b/gi, "Cotton Swabs"],
+  [/\bsuncream\b/gi, "Sunscreen"],
+  [/\bsanitiser\b/gi, "Sanitizer"],
+  [/\bmoisturiser\b/gi, "Moisturizer"],
+];
+
+function localizeUkNameToUs(name, category) {
+  let out = name;
+  for (const [rx, rep] of UK_TO_US_REPLACEMENTS) {
+    out = out.replace(rx, rep);
+  }
+  if (category === "Produce") {
+    out = out.replace(/\bcoriander\b/gi, "Cilantro");
+  }
+  if (category === "Frozen") {
+    out = out.replace(/\bchips\b/gi, "French Fries");
+  }
+  return toTitleCase(out.replace(/\s+/g, " ").trim());
+}
+
+const ALCOHOL_RE =
+  /\b(?:(?<!ginger\s|root\s)beer|lager|(?<!ginger\s)ale|stout|ipa|pilsner|cider|perry|wine|prosecco|champagne|cava|ros[eé]|merlot|cabernet|sauvignon|pinot|chardonnay|shiraz|malbec|riesling|vodka|gin|rum|whisky|whiskey|scotch|brandy|cognac|liqueur|sherry|port|vermouth|tequila|mezcal|bourbon|baileys|aperol|campari|amaretto|cointreau|sambuca|schnapps|shandy|hard seltzer|alcopop|spirits?)\b/i;
+
+const NON_ALCOHOLIC_RE = /\b(?:non[- ]alcoholic|ginger (?:beer|ale)|root beer|vinegar)\b/i;
+
+const SUSPICIOUS_UNITS = {
+  Produce: new Set(["bottle", "spray", "tube", "roll", "tin", "can", "jar"]),
+  Drinks: new Set(["loaf", "bunch", "wedge", "pair", "roll"]),
+  "Beer, Wine & Spirits": new Set(["loaf", "bunch", "wedge", "pair", "roll", "punnet"]),
+  Bakery: new Set(["bottle", "spray", "tube"]),
+  Meat: new Set(["bottle", "spray", "loaf", "bunch", "roll"]),
+  Frozen: new Set(["bottle", "spray", "bunch"]),
+  Household: new Set(["loaf", "bunch", "wedge", "punnet"]),
+};
+
 async function main() {
   const refresh = process.argv.includes("--refresh-cache");
 
@@ -914,6 +1021,54 @@ async function main() {
     }
   }
 
+  // Third: localize shared long-tail grocery staples from seed/grocery_catalog_uk.json
+  // (excluding UK-only brands/retailers, converting UK terms to US/CA, fixing units,
+  // and routing alcohol items into Beer, Wine & Spirits)
+  let localizedAdded = 0;
+  if (fs.existsSync(UK_SEED_PATH)) {
+    const ukItems = JSON.parse(fs.readFileSync(UK_SEED_PATH, "utf8"));
+    for (const uk of ukItems) {
+      if (!uk?.name || typeof uk.name !== "string") continue;
+      if (UK_ONLY_BRAND_RE.test(uk.name)) continue;
+
+      let category = uk.category;
+      if (!CATEGORIES.has(category)) continue;
+
+      const localizedName = localizeUkNameToUs(uk.name, category);
+      if (
+        category === "Drinks" &&
+        !NON_ALCOHOLIC_RE.test(localizedName) &&
+        ALCOHOL_RE.test(localizedName)
+      ) {
+        category = "Beer, Wine & Spirits";
+      }
+
+      let unit = uk.unit;
+      if (
+        !UNITS.has(unit) ||
+        (SUSPICIOUS_UNITS[category] && SUSPICIOUS_UNITS[category].has(unit))
+      ) {
+        unit = inferUnit(localizedName, category);
+      }
+      // US uses "can" more commonly than "tin"
+      if (unit === "tin") unit = "can";
+
+      const rawSyns = Array.isArray(uk.synonyms)
+        ? uk.synonyms
+            .filter((s) => typeof s === "string" && !UK_ONLY_BRAND_RE.test(s))
+            .map((s) => localizeUkNameToUs(s, category).toLowerCase())
+        : [];
+      // Preserve original UK spelling as a helpful synonym if different (e.g. courgette -> Zucchini)
+      if (uk.name.toLowerCase() !== localizedName.toLowerCase()) {
+        rawSyns.push(uk.name.toLowerCase());
+      }
+
+      if (addItem(localizedName, category, unit, rawSyns)) {
+        localizedAdded++;
+      }
+    }
+  }
+
   // Deterministic sort by (category, name)
   items.sort((a, b) => {
     const c = a.category.localeCompare(b.category);
@@ -930,8 +1085,9 @@ async function main() {
   }
 
   console.log(`\nWrote ${items.length.toLocaleString("en-US")} items to ${OUT_PATH}`);
-  console.log(`  Curated US/CA flagship items: ${curatedCount}`);
+  console.log(`  Curated US/CA flagship items:    ${curatedCount}`);
   console.log(`  USDA FoodData Central additions: ${usdaAdded}`);
+  console.log(`  US/CA-localized long-tail items: ${localizedAdded}`);
   console.log(`  Category breakdown:`, byCategory);
 }
 
