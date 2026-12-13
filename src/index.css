@@ -1,0 +1,75 @@
+@import "tailwindcss";
+
+:root {
+  --bg-canvas: #f4f7fb;
+  --bg-card: rgba(255, 255, 255, 0.92);
+  --bg-card-elevated: #ffffff;
+  --bg-subtle: #eef2f8;
+  --border-card: rgba(15, 23, 42, 0.09);
+  --border-strong: rgba(15, 23, 42, 0.16);
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #64748b;
+  --brand-sky: #0284c7;
+  --brand-green: #16a34a;
+  --brand-amber: #d97706;
+}
+
+html.dark {
+  --bg-canvas: #090d16;
+  --bg-card: rgba(17, 24, 39, 0.82);
+  --bg-card-elevated: #141d2f;
+  --bg-subtle: rgba(30, 41, 59, 0.55);
+  --border-card: rgba(148, 163, 184, 0.12);
+  --border-strong: rgba(148, 163, 184, 0.24);
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --brand-sky: #0284c7;
+  --brand-green: #16a34a;
+  --brand-amber: #d97706;
+}
+
+body {
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    sans-serif;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+.font-mono-num {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco,
+    Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.exec-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-card);
+  backdrop-filter: blur(12px);
+}
+
+.exec-card-elevated {
+  background-color: var(--bg-card-elevated);
+  border: 1px solid var(--border-strong);
+}
+
+.exec-subtle {
+  background-color: var(--bg-subtle);
+}
+
+/* Custom thin scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.25);
+  border-radius: 9999px;
+}

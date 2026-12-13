@@ -1,0 +1,111 @@
+import { describe, expect, it } from "vitest";
+import type { CatalogItem } from "../../shared/catalog";
+import {
+  isNoiseName,
+  runCatalogAudit,
+  suggestSingularPluralSynonym,
+  validateSingleItemInput,
+} from "../validator";
+
+function makeItem(overrides: Partial<CatalogItem> = {}): CatalogItem {
+  return {
+    id: 1,
+    locale: "uk",
+    name: "Chicken Thighs",
+    category: "Meat",
+    unit: "kg",
+    synonyms: ["chicken thigh"],
+    status: "active",
+    notes: "",
+    createdAt: "2026-12-13T00:00:00Z",
+    updatedAt: "2026-12-13T00:00:00Z",
+    updatedBy: "seed",
+    ...overrides,
+  };
+}
+
+describe("Catalog Validation & Hygiene Engine", () => {
+  it("passes cleanly when all active items satisfy schema and hygiene rules", () => {
+    const report = runCatalogAudit([
+      makeItem({ id: 1, name: "Chicken Thighs", category: "Meat", unit: "kg", synonyms: ["chicken thigh"] }),
+      makeItem({ id: 2, name: "Acorn Squash", category: "Produce", unit: "pcs", synonyms: ["acorn squashes"] }),
+    ]);
+    expect(report.canPublish).toBe(true);
+    expect(report.blockingErrorCount).toBe(0);
+    expect(report.warningCount).toBe(0);
+  });
+
+  it("blocks on invalid category, invalid unit, empty/too-long name, and blocklisted generic synonym", () => {
+    const report = runCatalogAudit([
+      makeItem({ id: 1, name: "Mystery Item", category: "Hardware", unit: "gallon", synonyms: ["oil"] }),
+      makeItem({
+        id: 2,
+        name: "This Item Name Is Way Too Long For The Listi Catalog Schema Limit",
+        category: "Pantry",
+        unit: "pack",
+        synonyms: ["long item"],
+      }),
+    ]);
+
+    expect(report.canPublish).toBe(false);
+    const codes = report.groups.map((g) => g.code);
+    expect(codes).toContain("invalid_category");
+    expect(codes).toContain("invalid_unit");
+    expect(codes).toContain("blocklisted_synonym");
+    expect(codes).toContain("invalid_name_length");
+  });
+
+  it("blocks on duplicate active names and cross-category synonym collisions", () => {
+    const report = runCatalogAudit([
+      makeItem({ id: 1, name: "Sweetcorn", category: "Produce", unit: "pcs", synonyms: ["corn"] }),
+      makeItem({ id: 2, name: "sweetcorn", category: "Pantry", unit: "tin", synonyms: ["corn"] }),
+    ]);
+
+    expect(report.canPublish).toBe(false);
+    const codes = report.groups.map((g) => g.code);
+    expect(codes).toContain("duplicate_name");
+    expect(codes).toContain("cross_category_synonym");
+  });
+
+  it("surfaces advisory warnings without blocking publish (e.g. Acorn Squash -> bottle)", () => {
+    const report = runCatalogAudit([
+      makeItem({ id: 1, name: "Acorn Squash", category: "Produce", unit: "bottle", synonyms: [] }),
+      makeItem({ id: 2, name: "2 Chopped Onions", category: "Produce", unit: "pcs", synonyms: ["onions chopped"] }),
+      makeItem({ id: 3, name: "Crème Fraîche", category: "Dairy", unit: "pot", synonyms: ["creme fraiche"] }),
+    ]);
+
+    expect(report.canPublish).toBe(true);
+    expect(report.blockingErrorCount).toBe(0);
+    expect(report.warningCount).toBeGreaterThanOrEqual(4);
+
+    const codes = report.groups.map((g) => g.code);
+    expect(codes).toContain("suspicious_unit");
+    expect(codes).toContain("missing_synonyms");
+    expect(codes).toContain("recipe_noise_name");
+    expect(codes).toContain("non_ascii_chars");
+
+    const suspiciousGroup = report.groups.find((g) => g.code === "suspicious_unit");
+    expect(suspiciousGroup?.issues[0]?.suggestedUnit).toBe("pcs");
+  });
+
+  it("detects recipe-noise names and suggests singular/plural synonyms accurately", () => {
+    expect(isNoiseName("Chopped Tomatoes")).toBe(true);
+    expect(isNoiseName("Milk Or Cream")).toBe(true);
+    expect(isNoiseName("Salt And Vinegar Crisps")).toBe(false);
+    expect(isNoiseName("Acorn Squash")).toBe(false);
+
+    expect(suggestSingularPluralSynonym("Anaheim Pepper")).toEqual(["anaheim peppers"]);
+    expect(suggestSingularPluralSynonym("Strawberries")).toEqual(["strawberry"]);
+  });
+
+  it("validates single item input on create/update", () => {
+    const bad = validateSingleItemInput({
+      name: "Olive Oil",
+      category: "Pantry",
+      unit: "bottle",
+      synonyms: ["oil"],
+    });
+    expect(bad.valid).toBe(false);
+    expect(bad.errors[0]).toContain("blocklisted");
+  });
+});
