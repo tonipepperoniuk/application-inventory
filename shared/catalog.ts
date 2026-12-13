@@ -7,6 +7,7 @@ export const CATEGORIES = [
   "Breakfast",
   "Snacks",
   "Drinks",
+  "Beer, Wine & Spirits",
   "Frozen",
   "Household",
   "Personal Care",

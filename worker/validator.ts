@@ -40,6 +40,7 @@ const NON_ASCII_RE = /[^\x20-\x7E]/;
 const SUSPICIOUS_UNITS_BY_CATEGORY: Record<string, Set<string>> = {
   Produce: new Set(["bottle", "spray", "tube", "roll", "tin", "can", "jar"]),
   Drinks: new Set(["loaf", "bunch", "wedge", "pair", "roll"]),
+  "Beer, Wine & Spirits": new Set(["loaf", "bunch", "wedge", "pair", "roll", "punnet"]),
   Bakery: new Set(["bottle", "spray", "tube"]),
   Meat: new Set(["bottle", "spray", "loaf", "bunch", "roll"]),
   Frozen: new Set(["bottle", "spray", "bunch"]),
@@ -53,7 +54,7 @@ const GROUP_META: Record<
   invalid_category: {
     severity: "error",
     title: "Invalid Category",
-    description: "Category must be one of the 12 canonical Listi categories.",
+    description: "Category must be one of the 13 canonical Listi categories.",
   },
   invalid_unit: {
     severity: "error",

@@ -118,7 +118,14 @@ describe("Catalog Validation & Hygiene Engine", () => {
     expect(classifyItemCategory("Baby Laundry Detergent")).toBe("Household");
     expect(classifyItemCategory("Tuna Steak")).toBe("Meat");
     expect(classifyItemCategory("Tuna")).toBe("Pantry");
+    expect(classifyItemCategory("Prosecco")).toBe("Beer, Wine & Spirits");
+    expect(classifyItemCategory("London Dry Gin")).toBe("Beer, Wine & Spirits");
+    expect(classifyItemCategory("Craft IPA")).toBe("Beer, Wine & Spirits");
+    expect(classifyItemCategory("Ginger Beer")).toBe("Drinks");
+    expect(classifyItemCategory("Red Wine Vinegar")).toBe("Pantry");
 
+    expect(suggestUnitForItem("Prosecco", "Beer, Wine & Spirits")).toBe("bottle");
+    expect(suggestUnitForItem("Craft IPA", "Beer, Wine & Spirits")).toBe("can");
     expect(suggestUnitForItem("Fresh Strawberries", "Produce")).toBe("punnet");
     expect(suggestUnitForItem("Fresh Basil", "Produce")).toBe("bunch");
     expect(suggestUnitForItem("Acorn Squash", "Produce")).toBe("pcs");

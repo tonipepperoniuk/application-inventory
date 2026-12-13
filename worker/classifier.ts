@@ -422,7 +422,65 @@ const CLASSIFIER_RULES: Array<[CatalogCategory, RegExp]> = [
       "(?:camomile|chamomile|peppermint|green|black|herbal|earl grey|oolong|chai|rooibos) teas?"
     ),
   ],
-  // Drinks
+  // Beer, Wine & Spirits (before Drinks so wine/beer/spirits separate from soft drinks;
+  // excludes ginger beer, root beer, and ginger ale which stay in Drinks)
+  [
+    "Beer, Wine & Spirits",
+    w(
+      "(?<!ginger\\s|root\\s)beer",
+      "lager",
+      "(?<!ginger\\s)ale",
+      "stout",
+      "ipa",
+      "pilsner",
+      "cider",
+      "perry",
+      "wine",
+      "prosecco",
+      "champagne",
+      "cava",
+      "ros[eé]",
+      "merlot",
+      "cabernet",
+      "sauvignon",
+      "pinot",
+      "chardonnay",
+      "shiraz",
+      "malbec",
+      "riesling",
+      "vodka",
+      "gin",
+      "rum",
+      "whisky",
+      "whiskey",
+      "scotch",
+      "brandy",
+      "cognac",
+      "liqueur",
+      "sherry",
+      "port",
+      "vermouth",
+      "tequila",
+      "mezcal",
+      "bourbon",
+      "baileys",
+      "pimm'?s",
+      "aperol",
+      "campari",
+      "amaretto",
+      "cointreau",
+      "sambuca",
+      "schnapps",
+      "rose wine",
+      "alcohol[- ]free",
+      "mulled wine",
+      "shandy",
+      "hard seltzer",
+      "alcopop",
+      "spirits?"
+    ),
+  ],
+  // Drinks (non-alcoholic soft drinks, juices, water, mixers)
   [
     "Drinks",
     w(
@@ -439,32 +497,11 @@ const CLASSIFIER_RULES: Array<[CatalogCategory, RegExp]> = [
       "(?:mineral|sparkling|still|spring|coconut|soda) water",
       "vitamin water",
       "water(?! chestnut| cress| biscuit| crackers| bath)",
-      "beer",
-      "lager",
-      "ale",
-      "stout",
-      "cider",
-      "wine",
-      "prosecco",
-      "champagne",
-      "cava",
-      "vodka",
-      "gin",
-      "rum",
-      "whisky",
-      "whiskey",
-      "brandy",
-      "liqueur",
-      "sherry",
-      "port",
-      "vermouth",
-      "tequila",
-      "bourbon",
-      "baileys",
       "energy drink",
       "smoothie",
       "kombucha",
       "ginger (?:beer|ale)",
+      "root beer",
       "iced tea",
       "ice tea",
       "mixer",
@@ -477,14 +514,7 @@ const CLASSIFIER_RULES: Array<[CatalogCategory, RegExp]> = [
       "dr pepper",
       "7up",
       "schweppes",
-      "pimm'?s",
-      "aperol",
-      "rose wine",
-      "alcohol[- ]free",
-      "mulled wine",
       "eggnog",
-      "shandy",
-      "hard seltzer",
       "seltzer",
       "sports drink",
       "protein (?:shake|drink)",
@@ -980,6 +1010,13 @@ export function suggestUnitForItem(
       return "bag";
     }
     return "pcs";
+  }
+
+  if (category === "Beer, Wine & Spirits") {
+    if (/\b(?:can|cans|lager|beer|ale|stout|ipa|cider|seltzer|shandy)\b/.test(n)) {
+      return "can";
+    }
+    return "bottle";
   }
 
   if (category === "Drinks") {

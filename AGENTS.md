@@ -48,7 +48,7 @@ The published JSON consumed by Listi (Android + iOS/KMP) MUST strictly conform t
   }
 ]
 ```
-* **Categories (12 exact values):** `Produce`, `Bakery`, `Dairy`, `Meat`, `Pantry`, `Breakfast`, `Snacks`, `Drinks`, `Frozen`, `Household`, `Personal Care`, `Baby & Pet`.
+* **Categories (13 exact values):** `Produce`, `Bakery`, `Dairy`, `Meat`, `Pantry`, `Breakfast`, `Snacks`, `Drinks`, `Beer, Wine & Spirits`, `Frozen`, `Household`, `Personal Care`, `Baby & Pet`.
 * **Units (27 exact values):** `pcs`, `bottle`, `kg`, `pack`, `pot`, `box`, `loaf`, `can`, `bag`, `jar`, `tub`, `punnet`, `block`, `roll`, `carton`, `multipack`, `tube`, `bunch`, `wedge`, `bar`, `pouch`, `ball`, `spray`, `pair`, `tin`, `tray`, `sachet`.
 * **Validation Before Publish:** Publishing to R2 MUST block on any hard error (duplicate names, unknown category/unit, cross-category synonym collision, blocklisted generic single-word synonym). See [`seed/CATALOG_GUIDELINES.md`](seed/CATALOG_GUIDELINES.md) and [`seed/catalog_lib_reference.py`](seed/catalog_lib_reference.py).
 * **Immutability & Rollback:** Never overwrite a previously published versioned snapshot (`catalog-v<N>.json.gz`). Always write a new version number and atomically update `manifest.json` with `sha256` and `itemCount`.
